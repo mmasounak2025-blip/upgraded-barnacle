@@ -39,8 +39,6 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 }
 
-// Downloads Create Big Cannons and Ritchie's Projectile Library from Modrinth into /libs when they are not there
-// yet (only needed to compile against them). If you already put your own jars in /libs, nothing is downloaded.
 tasks.register('fetchDependencyJars') {
     description = 'Downloads Create Big Cannons and Ritchie\'s Projectile Library into libs/'
     doLast {
@@ -58,7 +56,6 @@ tasks.register('fetchDependencyJars') {
             c.setReadTimeout(60000)
             return c
         }
-        // Modrinth sometimes answers 500; try a few times before giving up
         def fetchJson = { String u ->
             Exception last = null
             for (int i = 0; i < 4; i++) {
@@ -77,7 +74,6 @@ tasks.register('fetchDependencyJars') {
             connect(u).inputStream.withCloseable { ins -> target.withOutputStream { out -> out << ins } }
             logger.lifecycle('Downloaded ' + name + ' (' + target.length() + ' bytes)')
         }
-        // newest version first; if one file cannot be downloaded, try the next few versions
         def downloadAny = { List versions, String name ->
             Exception last = null
             for (v in versions.take(4)) {
