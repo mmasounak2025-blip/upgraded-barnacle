@@ -69,7 +69,8 @@ public class ChargeRackBlock extends Block implements EntityBlock {
         level.removeBlock(pos, false);
 
         ShellExplosion explosion = new ShellExplosion(level, projectile, null,
-                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, EXPLOSION_POWER, false,
+                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                EXPLOSION_POWER, EXPLOSION_POWER, false,
                 CBCConfigs.server().munitions.damageRestriction.get().explosiveInteraction());
         CreateBigCannons.handleCustomExplosion(level, explosion);
     }
