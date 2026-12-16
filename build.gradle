@@ -1,0 +1,134 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.78' // bump to the newest ModDevGradle if Gradle complains
+}
+
+version = '1.2.0'
+group = 'com.example.chargeloader'
+base { archivesName = 'chargeloader' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenLocal()
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.tterrag.com/' } // Registrate
+}
+
+neoForge {
+    version = '21.1.268'
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods {
+        "chargeloader" { sourceSet sourceSets.main }
+    }
+}
+
+dependencies {
+    // Create and what it needs (compile against 6.0.6; any 6.0.x works at runtime)
+    implementation('com.simibubi.create:create-1.21.1:6.0.6-104:slim') { transitive = false }
+    implementation 'net.createmod.ponder:Ponder-NeoForge-1.21.1:1.0.56'
+    implementation 'com.tterrag.registrate:Registrate:MC1.21-1.3.0+62'
+    compileOnly 'dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:1.0.4'
+    runtimeOnly 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.4'
+
+    // Create Big Cannons and Ritchie's Projectile Library jars live in /libs (downloaded automatically below)
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+}
+
+// Downloads Create Big Cannons and Ritchie's Projectile Library from Modrinth into /libs when they are not there
+// yet (only needed to compile against them). If you already put your own jars in /libs, nothing is downloaded.
+tasks.register('fetchDependencyJars') {
+    description = 'Downloads Create Big Cannons and Ritchie\'s Projectile Library into libs/'
+    doLast {
+        def libs = file('libs')
+        libs.mkdirs()
+        def jars = (libs.listFiles() ?: []).findAll { it.name.toLowerCase().endsWith('.jar') }
+        def has = { List words -> jars.any { j -> words.any { w -> j.name.toLowerCase().contains(w) } } }
+        def slurper = new groovy.json.JsonSlurper()
+        def filters = 'game_versions=%5B%221.21.1%22%5D&loaders=%5B%22neoforge%22%5D'
+
+        def connect = { String u ->
+            def c = new URL(u).openConnection()
+            c.setRequestProperty('User-Agent', 'chargeloader-build')
+            c.setConnectTimeout(20000)
+            c.setReadTimeout(60000)
+            return c
+        }
+        // Modrinth sometimes answers 500; try a few times before giving up
+        def fetchJson = { String u ->
+            Exception last = null
+            for (int i = 0; i < 4; i++) {
+                try {
+                    return slurper.parseText(connect(u).inputStream.getText('UTF-8'))
+                } catch (Exception e) {
+                    last = e
+                    logger.warn('Request failed (' + e.message + '), attempt ' + (i + 1) + ' of 4: ' + u)
+                    sleep(3000)
+                }
+            }
+            throw last
+        }
+        def download = { String u, String name ->
+            def target = new File(libs, name)
+            connect(u).inputStream.withCloseable { ins -> target.withOutputStream { out -> out << ins } }
+            logger.lifecycle('Downloaded ' + name + ' (' + target.length() + ' bytes)')
+        }
+        // newest version first; if one file cannot be downloaded, try the next few versions
+        def downloadAny = { List versions, String name ->
+            Exception last = null
+            for (v in versions.take(4)) {
+                def f = v.files.find { it.primary } ?: v.files[0]
+                try {
+                    download(f.url.toString(), name)
+                    logger.lifecycle('Using ' + v.version_number)
+                    return
+                } catch (Exception e) {
+                    last = e
+                    logger.warn('Could not download ' + f.url + ': ' + e.message)
+                }
+            }
+            throw (last ?: new GradleException('No versions found for ' + name))
+        }
+        def versionsOf = { List projectIds ->
+            Exception last = null
+            for (id in projectIds) {
+                try {
+                    return fetchJson('https://api.modrinth.com/v2/project/' + id + '/version?' + filters)
+                } catch (Exception e) {
+                    last = e
+                }
+            }
+            throw last
+        }
+
+        try {
+            if (!has(['bigcannons', 'big-cannons', 'big_cannons', 'cbc'])) {
+                downloadAny(versionsOf(['create-big-cannons', 'GWp4jCJj']), 'createbigcannons.jar')
+            }
+            if (!has(['projectile', 'rpl'])) {
+                List rpl
+                try {
+                    rpl = versionsOf(['ritchies-projectile-library'])
+                } catch (Exception e) {
+                    def q = URLEncoder.encode('ritchies projectile library', 'UTF-8')
+                    def search = fetchJson('https://api.modrinth.com/v2/search?limit=5&query=' + q)
+                    def hit = search.hits.find { it.title.toLowerCase().contains('projectile') }
+                    if (hit == null) throw new GradleException('Could not find Ritchie\'s Projectile Library on Modrinth')
+                    rpl = versionsOf([hit.project_id])
+                }
+                downloadAny(rpl, 'ritchies-projectile-library.jar')
+            }
+        } catch (Exception e) {
+            throw new GradleException('Could not download the dependency jars automatically (' + e + '). ' +
+                    'Download Create Big Cannons and Ritchie\'s Projectile Library for NeoForge 1.21.1 from ' +
+                    'Modrinth by hand and put the jar files into the libs folder, then build again.', e)
+        }
+    }
+}
+
+tasks.named('compileJava') {
+    dependsOn 'fetchDependencyJars'
+}

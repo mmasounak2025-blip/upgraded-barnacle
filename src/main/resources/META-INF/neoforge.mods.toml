@@ -1,0 +1,37 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "chargeloader"
+version = "1.2.0"
+displayName = "Automatic Charge Loader"
+description = '''An addon for Create Big Cannons: a kinetic loader that takes propellant and shells from a linked rack and loads them into a linked cannon mount.'''
+
+[[dependencies.chargeloader]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.chargeloader]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.chargeloader]]
+modId = "create"
+type = "required"
+versionRange = "[6.0.7,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.chargeloader]]
+modId = "createbigcannons"
+type = "required"
+versionRange = "[5.11.7,)"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "chargeloader:block/rack_top",
+    "bottom": "chargeloader:block/rack_bottom",
+    "side": "chargeloader:block/rack_side"
+  }
+}

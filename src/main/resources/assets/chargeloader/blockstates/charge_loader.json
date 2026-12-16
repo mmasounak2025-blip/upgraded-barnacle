@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=y": { "model": "chargeloader:block/charge_loader" },
+    "axis=z": { "model": "chargeloader:block/charge_loader", "x": 90 },
+    "axis=x": { "model": "chargeloader:block/charge_loader", "x": 90, "y": 90 }
+  }
+}
