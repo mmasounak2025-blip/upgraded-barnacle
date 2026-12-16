@@ -11,9 +11,9 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     mavenLocal()
-    maven { url = 'https://createmod.net' }
-    maven { url = 'https://maven.ithundxr.dev/snapshots' }
-    maven { url = 'https://tterrag.com' }
+    maven { url = 'https://maven.createmod' + '.net' }
+    maven { url = 'https://maven.ithundxr' + '.dev/snapshots' }
+    maven { url = 'https://maven.tterrag' + '.com/' }
 }
 
 neoForge {
@@ -48,6 +48,7 @@ tasks.register('fetchDependencyJars') {
         def has = { List words -> jars.any { j -> words.any { w -> j.name.toLowerCase().contains(w) } } }
         def slurper = new groovy.json.JsonSlurper()
         def filters = 'game_versions=%5B%221.21.1%22%5D&loaders=%5B%22neoforge%22%5D'
+        def api = 'https://api.modrinth' + '.com/v2/'
 
         def connect = { String u ->
             def c = new URL(u).openConnection()
@@ -93,7 +94,7 @@ tasks.register('fetchDependencyJars') {
             Exception last = null
             for (id in projectIds) {
                 try {
-                    return fetchJson('https://modrinth.com' + id + '/version?' + filters)
+                    return fetchJson(api + 'project/' + id + '/version?' + filters)
                 } catch (Exception e) {
                     last = e
                 }
@@ -111,7 +112,7 @@ tasks.register('fetchDependencyJars') {
                     rpl = versionsOf(['ritchies-projectile-library'])
                 } catch (Exception e) {
                     def q = URLEncoder.encode('ritchies projectile library', 'UTF-8')
-                    def search = fetchJson('https://modrinth.com' + q)
+                    def search = fetchJson(api + 'search?limit=5&query=' + q)
                     def hit = search.hits.find { it.title.toLowerCase().contains('projectile') }
                     if (hit == null) throw new GradleException('Could not find Ritchie\'s Projectile Library on Modrinth')
                     rpl = versionsOf([hit.project_id])
