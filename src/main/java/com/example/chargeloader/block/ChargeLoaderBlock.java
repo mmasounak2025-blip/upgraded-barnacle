@@ -23,6 +23,11 @@ public class ChargeLoaderBlock extends RotatedPillarKineticBlock implements IBE<
     }
 
     @Override
+    public Direction.Axis getRotationAxis(BlockState state) {
+        return state.getValue(AXIS);
+    }
+
+    @Override
     public boolean hasShaftTowards(LevelReader world, BlockPos pos, BlockState state, Direction face) {
         return face.getAxis() == state.getValue(AXIS);
     }
