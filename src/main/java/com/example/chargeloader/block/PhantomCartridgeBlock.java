@@ -2,10 +2,10 @@ package com.example.chargeloader.block;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import rbasamoyai.createbigcannons.index.CBCMunitionPropertiesHandlers;
 import rbasamoyai.createbigcannons.munitions.big_cannon.propellant.BigCannonPropellantBlock;
@@ -53,7 +53,7 @@ public class PhantomCartridgeBlock extends BigCartridgeBlock {
     @Override
     public float getSpread(StructureBlockInfo data) {
         BigCannonPropellantBlock p = powder();
-        return p == null ? super.getSpread(data) : p.getSpread(asPowder(data)) * getPowerFromData(data);
+        return p == null ? super.getSpread(asPowder(data)) : p.getSpread(asPowder(data)) * getPowerFromData(data);
     }
 
     @Override
@@ -72,7 +72,7 @@ public class PhantomCartridgeBlock extends BigCartridgeBlock {
 
     /** Nothing is ever dropped or handed back, however the cartridge leaves the barrel. */
     @Override
-    public ItemStack getExtractedItem(StructureBlockInfo info) {
+    public ItemStack getExtractedItem(StructureBlockInfo info, HolderLookup.Provider registries) {
         return ItemStack.EMPTY;
     }
 }
